@@ -1,0 +1,186 @@
+<template>
+    <lightning-card title="Cloud Environment Health" icon-name="utility:cloud">
+        <div class="slds-card__body slds-card__body_inner aras-card-body">
+            <template if:true={showNoRecordContext}>
+                <div class="aras-empty slds-text-align_center slds-p-around_large">
+                    <lightning-icon
+                        icon-name="utility:info"
+                        alternative-text="Information"
+                        size="small"
+                        class="slds-m-bottom_small"
+                    ></lightning-icon>
+                    <p class="slds-text-heading_small slds-m-bottom_x-small">Case record required</p>
+                    <p class="slds-text-body_regular slds-text-color_weak">
+                        Add this component to a Case record page to view cloud environment health for the related
+                        account.
+                    </p>
+                </div>
+            </template>
+
+            <template if:false={showNoRecordContext}>
+                <template if:true={isLoading}>
+                    <div class="aras-spinner-wrap">
+                        <lightning-spinner alternative-text="Loading" size="small"></lightning-spinner>
+                    </div>
+                </template>
+
+                <template if:true={hasWireError}>
+                    <div
+                        class="slds-notify slds-notify_alert slds-theme_alert-texture slds-theme_error slds-m-around_small"
+                        role="alert"
+                    >
+                        <span class="slds-assistive-text">Error</span>
+                        <lightning-icon
+                            icon-name="utility:error"
+                            alternative-text="Error"
+                            variant="inverse"
+                            size="small"
+                            class="slds-m-right_x-small"
+                        ></lightning-icon>
+                        <span class="slds-text-body_regular">
+                            Could not load cloud environment data. Try again or contact your administrator.
+                        </span>
+                    </div>
+                </template>
+
+                <template if:true={showEmptyState}>
+                    <div class="aras-empty slds-text-align_center slds-p-around_large">
+                        <lightning-icon
+                            icon-name="utility:cloud"
+                            alternative-text="No cloud environment"
+                            size="large"
+                            class="aras-empty-icon slds-m-bottom_small"
+                        ></lightning-icon>
+                        <p class="slds-text-heading_small slds-m-bottom_x-small">No cloud environment linked</p>
+                        <p class="slds-text-body_regular slds-text-color_weak">
+                            There is no Cloud Environment record for this case’s account. Create one from the account
+                            or link an existing environment to continue monitoring.
+                        </p>
+                    </div>
+                </template>
+
+                <template if:true={showDashboard}>
+                    <div class="aras-dashboard">
+                        <div class="slds-grid slds-wrap slds-gutters_small">
+                            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2">
+                                <dl class="aras-dl">
+                                    <dt class="aras-dt">Environment name</dt>
+                                    <dd class="aras-dd">{displayEnvironmentName}</dd>
+                                </dl>
+                            </div>
+                            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2">
+                                <dl class="aras-dl">
+                                    <dt class="aras-dt">Type</dt>
+                                    <dd class="aras-dd">{displayEnvironmentType}</dd>
+                                </dl>
+                            </div>
+                            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2">
+                                <dl class="aras-dl">
+                                    <dt class="aras-dt">Region</dt>
+                                    <dd class="aras-dd">{displayRegion}</dd>
+                                </dl>
+                            </div>
+                            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2">
+                                <dl class="aras-dl">
+                                    <dt class="aras-dt">Status</dt>
+                                    <dd class="aras-dd">
+                                        <lightning-badge label={displayStatus} class={statusBadgeClass}></lightning-badge>
+                                    </dd>
+                                </dl>
+                            </div>
+                        </div>
+
+                        <div class="slds-grid slds-wrap slds-gutters_small slds-m-top_medium">
+                            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2">
+                                <dl class="aras-dl">
+                                    <dt class="aras-dt">Last heartbeat</dt>
+                                    <dd class="aras-dd">
+                                        <template if:true={heartbeatValue}>
+                                            <lightning-formatted-date-time
+                                                value={heartbeatValue}
+                                                year="numeric"
+                                                month="short"
+                                                day="2-digit"
+                                                hour="2-digit"
+                                                minute="2-digit"
+                                                time-zone-name="short"
+                                            ></lightning-formatted-date-time>
+                                        </template>
+                                        <template if:false={heartbeatValue}>
+                                            <span class="slds-text-color_weak">—</span>
+                                        </template>
+                                    </dd>
+                                </dl>
+                            </div>
+                            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2">
+                                <dl class="aras-dl">
+                                    <dt class="aras-dt">Next maintenance window</dt>
+                                    <dd class="aras-dd">
+                                        <template if:true={maintenanceWindowValue}>
+                                            <lightning-formatted-date-time
+                                                value={maintenanceWindowValue}
+                                                year="numeric"
+                                                month="short"
+                                                day="2-digit"
+                                                hour="2-digit"
+                                                minute="2-digit"
+                                                time-zone-name="short"
+                                            ></lightning-formatted-date-time>
+                                        </template>
+                                        <template if:false={maintenanceWindowValue}>
+                                            <span class="slds-text-color_weak">—</span>
+                                        </template>
+                                    </dd>
+                                </dl>
+                            </div>
+                        </div>
+
+                        <div class="aras-section slds-m-top_large">
+                            <h3 class="slds-text-heading_small slds-m-bottom_small">Recent Cloud Activity</h3>
+                            <ul class="aras-list slds-has-dividers_bottom-space">
+                                <template for:each={activityAlerts} for:item="line">
+                                    <li key={line} class="aras-list-item slds-item">
+                                        <lightning-icon
+                                            icon-name="utility:announcement"
+                                            size="x-small"
+                                            class="aras-list-icon slds-m-right_x-small"
+                                            alternative-text=""
+                                        ></lightning-icon>
+                                        <span class="slds-text-body_regular">{line}</span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+
+                        <div class="aras-section slds-m-top_large">
+                            <h3 class="slds-text-heading_small slds-m-bottom_small">Maintenance Log</h3>
+                            <ul class="aras-list aras-list_muted slds-has-dividers_bottom-space">
+                                <template for:each={maintenanceEntries} for:item="entry">
+                                    <li key={entry} class="aras-list-item slds-item">
+                                        <lightning-icon
+                                            icon-name="utility:record"
+                                            size="x-small"
+                                            class="aras-list-icon slds-m-right_x-small"
+                                            alternative-text=""
+                                        ></lightning-icon>
+                                        <span class="slds-text-body_small slds-text-color_weak">{entry}</span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+
+                        <div class="slds-m-top_large slds-text-align_right">
+                            <lightning-button
+                                variant="brand"
+                                label="View Full Environment Details"
+                                title="Open Cloud Environment record"
+                                onclick={handleViewDetails}
+                                disabled={viewDetailsDisabled}
+                            ></lightning-button>
+                        </div>
+                    </div>
+                </template>
+            </template>
+        </div>
+    </lightning-card>
+</template>

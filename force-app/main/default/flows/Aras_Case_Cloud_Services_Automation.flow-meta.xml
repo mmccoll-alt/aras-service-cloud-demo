@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>66.0</apiVersion>
+    <assignments>
+        <name>A_Priority_High_Only</name>
+        <label>Priority = High (cloud already on Case)</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignmentItems>
+            <assignToReference>$Record.Priority</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <stringValue>High</stringValue>
+            </value>
+        </assignmentItems>
+        <connector>
+            <targetReference>U_Record_Updates_High</targetReference>
+        </connector>
+    </assignments>
+    <assignments>
+        <name>A_Priority_Medium_Only</name>
+        <label>Priority = Medium (no link)</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignmentItems>
+            <assignToReference>$Record.Priority</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <stringValue>Medium</stringValue>
+            </value>
+        </assignmentItems>
+        <connector>
+            <targetReference>U_Record_Updates</targetReference>
+        </connector>
+    </assignments>
+    <assignments>
+        <name>A_Production_Priority_And_Relation</name>
+        <label>Link production cloud + set High priority</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignmentItems>
+            <assignToReference>$Record.Cloud_Environment__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>rec_ProductionCloud.Id</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>$Record.Priority</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <stringValue>High</stringValue>
+            </value>
+        </assignmentItems>
+        <connector>
+            <targetReference>U_Record_Updates_Prod</targetReference>
+        </connector>
+    </assignments>
+    <decisions>
+        <name>D_Case_Account_Exists</name>
+        <label>Case has an Account to query?</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <defaultConnector>
+            <targetReference>A_Priority_Medium_Only</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>No Account (cannot look up environment)</defaultConnectorLabel>
+        <rules>
+            <name>Path_Has_Account</name>
+            <label>Account is present</label>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>$Record.AccountId</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>G_Production_Cloud_For_Account</targetReference>
+            </connector>
+        </rules>
+    </decisions>
+    <decisions>
+        <name>D_Cloud_Population</name>
+        <label>Is Cloud Environment blank on Case?</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <defaultConnector>
+            <targetReference>A_Priority_High_Only</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>Not blank (cloud is set)</defaultConnectorLabel>
+        <rules>
+            <name>Path_Cloud_Blank</name>
+            <label>Blank — need lookup</label>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>$Record.Cloud_Environment__c</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>true</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>D_Case_Account_Exists</targetReference>
+            </connector>
+        </rules>
+    </decisions>
+    <decisions>
+        <name>D_Production_Record_Found</name>
+        <label>Matching production environment found?</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <defaultConnector>
+            <targetReference>A_Priority_Medium_Only</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>Not found</defaultConnectorLabel>
+        <rules>
+            <name>Path_Found_Prod</name>
+            <label>Record found</label>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>rec_ProductionCloud</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>A_Production_Priority_And_Relation</targetReference>
+            </connector>
+        </rules>
+    </decisions>
+    <description>When a Case is saved, links a Production Cloud Environment (when available) and sets priority per Aras cloud services rules.</description>
+    <label>Aras Case Cloud Services Automation</label>
+    <processType>AutoLaunchedFlow</processType>
+    <recordLookups>
+        <name>G_Production_Cloud_For_Account</name>
+        <label>Get Production cloud for account</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignNullValuesIfNoRecordsFound>true</assignNullValuesIfNoRecordsFound>
+        <connector>
+            <targetReference>D_Production_Record_Found</targetReference>
+        </connector>
+        <filterLogic>and</filterLogic>
+        <filters>
+            <field>Account__c</field>
+            <operator>EqualTo</operator>
+            <value>
+                <elementReference>$Record.AccountId</elementReference>
+            </value>
+        </filters>
+        <filters>
+            <field>Environment_Type__c</field>
+            <operator>EqualTo</operator>
+            <value>
+                <stringValue>Production</stringValue>
+            </value>
+        </filters>
+        <getFirstRecordOnly>true</getFirstRecordOnly>
+        <object>Cloud_Environment__c</object>
+        <outputReference>rec_ProductionCloud</outputReference>
+        <queriedFields>Id</queriedFields>
+        <queriedFields>Last_Heartbeat_Date__c</queriedFields>
+        <sortField>Last_Heartbeat_Date__c</sortField>
+        <sortOrder>Desc</sortOrder>
+    </recordLookups>
+    <recordUpdates>
+        <name>U_Record_Updates</name>
+        <label>Update case after Medium priority</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <inputReference>$Record</inputReference>
+    </recordUpdates>
+    <recordUpdates>
+        <name>U_Record_Updates_High</name>
+        <label>Update case after High only</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <inputReference>$Record</inputReference>
+    </recordUpdates>
+    <recordUpdates>
+        <name>U_Record_Updates_Prod</name>
+        <label>Update case with environment link and High</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <inputReference>$Record</inputReference>
+    </recordUpdates>
+    <start>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <connector>
+            <targetReference>D_Cloud_Population</targetReference>
+        </connector>
+        <object>Case</object>
+        <recordTriggerType>CreateAndUpdate</recordTriggerType>
+        <triggerType>RecordAfterSave</triggerType>
+    </start>
+    <status>Active</status>
+    <variables>
+        <name>rec_ProductionCloud</name>
+        <dataType>SObject</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>false</isOutput>
+        <objectType>Cloud_Environment__c</objectType>
+    </variables>
+</Flow>

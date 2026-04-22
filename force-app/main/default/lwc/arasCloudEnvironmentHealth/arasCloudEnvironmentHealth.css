@@ -1,0 +1,74 @@
+:host {
+    --aras-border-subtle: var(--slds-g-color-border-base-1, #e5e5e5);
+    --aras-text-weak: var(--slds-g-color-neutral-base-30, #706e6b);
+}
+
+.aras-card-body {
+    min-height: 4rem;
+}
+
+.aras-spinner-wrap {
+    display: flex;
+    justify-content: center;
+    padding: 2rem;
+}
+
+.aras-empty {
+    max-width: 28rem;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.aras-empty-icon {
+    --sds-c-icon-color-foreground: #706e6b;
+}
+
+.aras-dashboard {
+    text-align: left;
+}
+
+.aras-dl {
+    margin: 0;
+}
+
+.aras-dt {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #3e3e3c;
+    margin-bottom: 0.25rem;
+}
+
+.aras-dd {
+    font-size: 0.875rem;
+    color: #181818;
+    margin: 0;
+    min-height: 1.5rem;
+}
+
+.aras-section {
+    border-top: 1px solid var(--aras-border-subtle);
+    padding-top: 1rem;
+}
+
+.aras-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.aras-list-item {
+    display: flex;
+    align-items: flex-start;
+    padding: 0.75rem 0;
+}
+
+.aras-list-icon {
+    flex-shrink: 0;
+    margin-top: 0.125rem;
+    --sds-c-icon-color-foreground: #706e6b;
+}
+
+.aras-list_muted .aras-list-icon {
+    --sds-c-icon-color-foreground: var(--aras-text-weak);
+}
