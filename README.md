@@ -78,9 +78,18 @@ sf project deploy start --source-dir force-app --target-org my-demo-org
 
 **Package directory:** `force-app` (see `sfdx-project.json`).
 
-## Repository
+## Git / GitHub
 
-This repository is named **`aras-service-cloud-demo`**. The default branch and remote URL depend on your Git host and account; after cloning, set your org alias and deploy with the Salesforce CLI as above.
+The intended GitHub repository name is **`aras-service-cloud-demo`**. The project is initialized on **`main`** with a single initial commit of all tracked sources (SFDX metadata under `force-app`, `README`, scripts, and tooling config).
+
+**Create the remote and push (replace `OWNER` with your org or user):**
+
+```bash
+gh repo create aras-service-cloud-demo --private --source=. --remote=origin --push
+# Or create an empty repository in the GitHub UI, then:
+git remote add origin https://github.com/OWNER/aras-service-cloud-demo.git
+git push -u origin main
+```
 
 ## License
 
